@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Пицца Кликер: Финал</title>
+    <style>
+        body { background-color: #fffde7; font-family: sans-serif; text-align: center; user-select: none; padding-top: 20px; margin: 0; }
+        .stat-box { display: inline-block; background: white; padding: 15px; border-radius: 12px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); margin: 10px; min-width: 120px; }
+        .stat-value { font-size: 1.8rem; font-weight: bold; display: block; }
+        #p-v { color: #d32f2f; } #m-v { color: #2e7d32; }
+        #pizza-btn { font-size: 150px; cursor: pointer; display: inline-block; margin: 20px; transition: transform 0.05s; }
+        #pizza-btn:active { transform: scale(0.8); }
+        .golden { filter: drop-shadow(0 0 20px gold); animation: pulse 0.6s infinite alternate; }
+        @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.1); } }
+        .shop { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        button { padding: 12px 25px; font-size: 1.1rem; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; color: white; width: 300px; }
+        #s-btn { background-color: #4caf50; } #u-btn { background-color: #ff9800; } #m-btn { background-color: #2196F3; }
+        button:disabled { background-color: #ccc; }
+    </style>
+</head>
+<body>
+
+    <div id="t" style="font-weight: bold; color: #666; height: 30px;">Загрузка...</div>
+
+    <div class="stats">
+        <div class="stat-box"><span id="p-v" class="stat-value">0</span><small>Пиццы</small></div>
+        <div class="stat-box"><span id="m-v" class="stat-value">$0</span><small>Баланс</small></div>
+    </div>
+
+    <div id="pizza-btn">🍕</div>
+
+    <div class="shop">
+        <button id="s-btn" onclick="sell()">Продать всё ($2/шт)</button>
+        <button id="u-btn" onclick="buy()">Улучшение (x2)</button>
+        <button id="m-btn" onclick="toggleMusic()">🎵 Включить Музыку</button>
+    </div>
+
+    <audio id="bg-audio" loop>
+        <source src="music.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        // Загрузка данных или стандартные значения
+        let pizzas = Number(localStorage.getItem('pizzas')) || 0;
+        let money = Number(localStorage.getItem('money')) || 0;
+        let power = Number(localStorage.getItem('power')) || 1;
+        let cost = Number(localStorage.getItem('cost')) || 2000;
+        let isGold = false, timer = 60, musicOn = false;
+
+        const pDisplay = document.getElementById('p-v');
+        const mDisplay = document.getElementById('m-v');
+        const uBtn = document.getElementById('u-btn');
+        const audio = document.getElementById('bg-audio');
+
+        function save() {
+            localStorage.setItem('pizzas', pizzas);
+            localStorage.setItem('money', money);
+            localStorage.setItem('power', power);
+            localStorage.setItem('cost', cost);
+        }
+
+        function update() {
+            pDisplay.innerText = Math.floor(pizzas);
+            mDisplay.innerText = `$${Math.floor(money)}`;
+            uBtn.disabled = money < cost;
+            uBtn.innerText = `Улучшение x${power * 2} ($${cost})`;
+            document.getElementById('s-btn').disabled = pizzas <= 0;
+        }
+
+        document.getElementById('pizza-btn').onclick = () => {
+            pizzas += isGold ? (power * 10) : power;
+            update();
+            save();
+        };
+
+        function sell() {
+            money += pizzas * 2;
+            pizzas = 0;
+            update();
+            save();
+        }
+
+        function buy() {
+            if (money >= cost) {
+                money -= cost;
+                power *= 2;
+                cost *= 3;
+                update();
+                save();
+            }
+        }
+
+        function toggleMusic() {
+            if (!musicOn) {
+                audio.play().catch(() => alert("Кликни по пицце, чтобы разрешить звук!"));
+                document.getElementById('m-btn').innerText = "🎵 Музыка: ИГРАЕТ";
+                musicOn = true;
+            } else {
+                audio.pause();
+                document.getElementById('m-btn').innerText = "🎵 Музыка: ВЫКЛ";
+                musicOn = false;
+            }
+        }
+
+        setInterval(() => {
+            if (!isGold) {
+                timer--;
+                document.getElementById('t').innerText = `До бонуса x10: ${timer}с`;
+                if (timer <= 0) { isGold = true; timer = 10; document.getElementById('pizza-btn').classList.add('golden'); }
+            } else {
+                timer--;
+                document.getElementById('t').innerText = `🔥 Х10 ПИЦЦЫ: ${timer}с 🔥`;
+                if (timer <= 0) { isGold = false; timer = 60; document.getElementById('pizza-btn').classList.remove('golden'); }
+            }
+        }, 1000);
+
+        update();
+    </script>
+</body>
+</html>
